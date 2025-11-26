@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Ziel Body Track</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React & ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        .animate-fade-in { animation: fadeIn 0.4s ease-out; }
+        .animate-slide-up { animation: slideUp 0.4s ease-out; }
+        body { -webkit-tap-highlight-color: transparent; }
+        .hide-scrollbar::-webkit-scrollbar { display: none; }
+        .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-slate-100 flex justify-center min-h-screen">
+
+    <div id="root" class="w-full max-w-md bg-white min-h-screen shadow-2xl relative"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- Ícones SVG ---
+        const Icon = ({ path, className, ...props }) => (
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} {...props}>
+                {path}
+            </svg>
+        );
+
+        const Icons = {
+            Home: (p) => <Icon path={<><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></>} {...p} />,
+            PenTool: (p) => <Icon path={<><path d="m12 19 7-7 3 3-7 7-3-3z"/><path d="m18 13-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="m2 2 7.586 7.586"/><circle cx="11" cy="11" r="2"/></>} {...p} />,
+            Calendar: (p) => <Icon path={<><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></>} {...p} />,
+            User: (p) => <Icon path={<><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></>} {...p} />,
+            Clock: (p) => <Icon path={<><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></>} {...p} />,
+            Activity: (p) => <Icon path={<><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></>} {...p} />,
+            Flame: (p) => <Icon path={<><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.1.2-2.2.5-3.27.57 1.07 1.034 2.144 3 2.77Z"/></>} {...p} />,
+            CheckCircle2: (p) => <Icon path={<><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></>} {...p} />,
+            Circle: (p) => <Icon path={<><circle cx="12" cy="12" r="10"/></>} {...p} />,
+            Save: (p) => <Icon path={<><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></>} {...p} />,
+            Trash2: (p) => <Icon path={<><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></>} {...p} />,
+            Edit3: (p) => <Icon path={<><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></>} {...p} />,
+            X: (p) => <Icon path={<><path d="M18 6 6 18"/><path d="m6 6 18 18"/></>} {...p} />,
+            Info: (p) => <Icon path={<><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></>} {...p} />,
+            Building2: (p) => <Icon path={<><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></>} {...p} />,
+            RefreshCw: (p) => <Icon path={<><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></>} {...p} />,
+            ArrowRight: (p) => <Icon path={<><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></>} {...p} />,
+            Pencil: (p) => <Icon path={<><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></>} {...p} />,
+            ImageIcon: (p) => <Icon path={<><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></>} {...p} />,
+            Signal: (p) => <Icon path={<><path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/><path d="M22 20V4"/></>} {...p} />,
+            Settings: (p) => <Icon path={<><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.47a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></>} {...p} />,
+        };
+
+        // --- DADOS DE EXERCÍCIOS (EXPANDIDO E MELHORADO) ---
+        
+        const EXERCISE_POOL = [
+            // --- PERNAS (QUADRÍCEPS / GERAL) ---
+            { id: 'l1', name: 'Agachamento Livre', targets: ['perna', 'quadriceps', 'gluteo', 'knee', 'full_body'], location: ['casa', 'academia'], tags: ['both'], desc: 'Pés na largura dos ombros. Desça o quadril para trás e para baixo.', calorie: 8 },
+            { id: 'l1_burn', name: 'Agachamento com Salto', targets: ['perna', 'cardio', 'knee', 'full_body'], location: ['casa', 'academia'], tags: ['burn'], desc: 'Agache e exploda num salto vertical.', calorie: 12 },
+            { id: 'l2', name: 'Leg Press 45', targets: ['perna', 'quadriceps', 'knee'], location: ['academia'], tags: ['build'], desc: 'Carga alta. Movimento lento na descida.', calorie: 6 },
+            { id: 'l3', name: 'Afundo Dinâmico', targets: ['perna', 'gluteo', 'knee'], location: ['casa', 'academia'], tags: ['burn'], desc: 'Passadas rápidas alternadas sem pausa.', calorie: 9 },
+            { id: 'l3_build', name: 'Afundo com Halteres', targets: ['perna', 'gluteo', 'knee'], location: ['casa', 'academia'], tags: ['build'], desc: 'Segure pesos. Desça devagar concentrando no glúteo.', calorie: 7 },
+            { id: 'l4_goblet', name: 'Agachamento Goblet', targets: ['perna', 'quadriceps', 'knee', 'full_body'], location: ['casa', 'academia'], tags: ['both'], desc: 'Segure o peso na frente do peito e agache.', calorie: 8 },
+            { id: 'l5', name: 'Cadeira Extensora', targets: ['quadriceps', 'perna'], location: ['academia'], tags: ['build'], desc: 'Segure 2 segundos no topo (perna esticada).', calorie: 4 },
+            { id: 'l9', name: 'Agachamento Sumô', targets: ['perna', 'gluteo', 'interno', 'knee'], location: ['casa', 'academia'], tags: ['build', 'both'], desc: 'Pés afastados, pontas para fora. Foco no interno da coxa.', calorie: 7 },
+            { id: 'l10', name: 'Hack Squat', targets: ['perna', 'quadriceps', 'knee'], location: ['academia'], tags: ['build'], desc: 'Pés juntos para foco em quadríceps.', calorie: 7 },
+
+            // --- POSTERIOR / GLÚTEO (HIP DOMINANT) ---
+            { id: 'l6', name: 'Stiff', targets: ['posterios de perna', 'gluteo', 'costas', 'hip'], location: ['casa', 'academia'], tags: ['build'], desc: 'Coluna reta. Foco total no posterior de coxa.', calorie: 7 },
+            { id: 'l6_dead', name: 'Levantamento Terra', targets: ['costas', 'perna', 'full_body', 'hip'], location: ['academia'], tags: ['build'], desc: 'O exercício rei. Tire a barra do chão com a força das pernas e costas.', calorie: 10 },
+            { id: 'l7', name: 'Elevação Pélvica (Barra)', targets: ['gluteo', 'hip'], location: ['academia', 'casa'], tags: ['build'], desc: 'Apoie as costas no banco. Contraia o glúteo no topo por 3 segundos.', calorie: 6 },
+            { id: 'l8', name: 'Mesa Flexora', targets: ['posterios de perna'], location: ['academia'], tags: ['build'], desc: 'Flexione os joelhos trazendo o calcanhar ao glúteo.', calorie: 5 },
+            { id: 'l11', name: 'Cadeira Flexora', targets: ['posterios de perna'], location: ['academia'], tags: ['build'], desc: 'Sentado, flexione os joelhos para baixo.', calorie: 5 },
+            { id: 'l12', name: 'Glúteo 4 Apoios (Caneleira)', targets: ['gluteo', 'hip'], location: ['casa', 'academia'], tags: ['build'], desc: 'Chute para cima mantendo o joelho flexionado.', calorie: 5 },
+            { id: 'l13', name: 'Abdução de Quadril (Máquina/Elástico)', targets: ['gluteo', 'hip'], location: ['casa', 'academia'], tags: ['build'], desc: 'Abra as pernas contra a resistência.', calorie: 4 },
+            { id: 'l14', name: 'Agachamento Búlgaro', targets: ['gluteo', 'perna', 'knee'], location: ['casa', 'academia'], tags: ['build', 'both'], desc: 'Pé de trás elevado. Incline o tronco para focar no glúteo.', calorie: 9 },
+
+            // --- PEITO (PUSH) ---
+            { id: 'u1', name: 'Supino Reto (Barra/Halter)', targets: ['peito', 'triceps', 'push'], location: ['academia'], tags: ['build'], desc: 'Carga moderada/alta. Controle a barra.', calorie: 6 },
+            { id: 'u2', name: 'Flexão de Braço', targets: ['peito', 'full_body', 'push'], location: ['casa', 'academia'], tags: ['both'], desc: 'Peito no chão. Corpo em prancha.', calorie: 7 },
+            { id: 'u3', name: 'Crucifixo (Halter/Máquina)', targets: ['peito'], location: ['casa', 'academia'], tags: ['build'], desc: 'Abra bem os braços esticando o peitoral.', calorie: 4 },
+            { id: 'u9', name: 'Supino Inclinado', targets: ['peito', 'ombro', 'push'], location: ['academia'], tags: ['build'], desc: 'Banco a 45 graus. Foco na parte superior do peito.', calorie: 7 },
+            { id: 'u10', name: 'Crossover (Polia Alta)', targets: ['peito'], location: ['academia'], tags: ['build'], desc: 'Feche os braços na frente do quadril.', calorie: 5 },
+            { id: 'u11', name: 'Supino Declinado', targets: ['peito', 'triceps', 'push'], location: ['academia'], tags: ['build'], desc: 'Foco na parte inferior do peito.', calorie: 6 },
+
+            // --- COSTAS (PULL) ---
+            { id: 'b1', name: 'Puxada Alta', targets: ['costas', 'pull'], location: ['academia'], tags: ['build'], desc: 'Puxe até o peito, segure a volta.', calorie: 6 },
+            { id: 'b2', name: 'Remada Curvada', targets: ['costas', 'pull'], location: ['casa', 'academia'], tags: ['both'], desc: 'Costas retas. Puxe na direção do umbigo.', calorie: 7 },
+            { id: 'b3', name: 'Remada Unilateral (Serrote)', targets: ['costas', 'pull'], location: ['casa', 'academia'], tags: ['build'], desc: 'Apoie no banco e puxe o halter.', calorie: 6 },
+            { id: 'b7', name: 'Remada Baixa (Triângulo)', targets: ['costas', 'pull'], location: ['academia'], tags: ['build'], desc: 'Sentado, puxe o triângulo até o abdômen.', calorie: 6 },
+            { id: 'b8', name: 'Pull-down (Polia Alta)', targets: ['costas', 'pull'], location: ['academia'], tags: ['build'], desc: 'Braços esticados, leve a barra até a coxa.', calorie: 5 },
+            { id: 'b9', name: 'Barra Fixa (Graviton)', targets: ['costas', 'pull'], location: ['academia', 'casa'], tags: ['build', 'burn'], desc: 'Suba o queixo acima da barra.', calorie: 9 },
+
+            // --- OMBROS (PUSH) ---
+            { id: 'u4', name: 'Desenvolvimento Militar', targets: ['ombro', 'push'], location: ['casa', 'academia'], tags: ['build'], desc: 'Barra ou halteres. Empurre acima da cabeça.', calorie: 6 },
+            { id: 'u5', name: 'Elevação Lateral', targets: ['ombro'], location: ['casa', 'academia'], tags: ['build'], desc: 'Levante os braços lateralmente até a altura do ombro.', calorie: 4 },
+            { id: 'u12', name: 'Elevação Frontal', targets: ['ombro'], location: ['casa', 'academia'], tags: ['build'], desc: 'Levante o peso à frente até a altura dos olhos.', calorie: 4 },
+            { id: 'u13', name: 'Crucifixo Inverso', targets: ['ombro', 'costas'], location: ['casa', 'academia'], tags: ['build'], desc: 'Incline o tronco e abra os braços para trás. Foco em deltoide posterior.', calorie: 4 },
+            { id: 'u14', name: 'Desenvolvimento Arnold', targets: ['ombro', 'push'], location: ['casa', 'academia'], tags: ['build'], desc: 'Rotacione os punhos ao subir o peso.', calorie: 6 },
+
+            // --- BÍCEPS (PULL - Isolados) ---
+            { id: 'b4', name: 'Rosca Direta (Barra W/Reta)', targets: ['biceps', 'pull'], location: ['casa', 'academia'], tags: ['build'], desc: 'Flexione os cotovelos sem balançar o tronco.', calorie: 5 },
+            { id: 'b5', name: 'Rosca Martelo', targets: ['biceps', 'braco'], location: ['casa', 'academia'], tags: ['build'], desc: 'Pegada neutra. Foco em braquial e antebraço.', calorie: 4 },
+            { id: 'b10', name: 'Rosca Scott', targets: ['biceps'], location: ['academia'], tags: ['build'], desc: 'Braços apoiados no banco. Isole o movimento.', calorie: 4 },
+            { id: 'b11', name: 'Rosca Concentrada', targets: ['biceps'], location: ['casa', 'academia'], tags: ['build'], desc: 'Sentado, apoie o cotovelho na coxa.', calorie: 4 },
+            { id: 'b12', name: 'Rosca Inclinada (Banco 45)', targets: ['biceps'], location: ['academia'], tags: ['build'], desc: 'Deitado no banco inclinado, braços para trás do corpo.', calorie: 5 },
+            { id: 'b13', name: 'Rosca 21', targets: ['biceps'], location: ['casa', 'academia'], tags: ['burn'], desc: '7 reps baixo-meio, 7 meio-cima, 7 completas.', calorie: 6 },
+
+            // --- TRÍCEPS (PUSH - Isolados) ---
+            { id: 'u7', name: 'Tríceps Corda', targets: ['triceps', 'push'], location: ['academia'], tags: ['build'], desc: 'Abra a corda no final do movimento.', calorie: 4 },
+            { id: 'u6', name: 'Tríceps Testa', targets: ['triceps', 'push'], location: ['casa', 'academia'], tags: ['build'], desc: 'Deitado, leve a barra à testa flexionando cotovelos.', calorie: 5 },
+            { id: 'u8', name: 'Mergulho no Banco', targets: ['triceps'], location: ['casa'], tags: ['burn'], desc: 'Mãos no banco, desça o quadril próximo ao chão.', calorie: 6 },
+            { id: 'u15', name: 'Tríceps Francês (Halter)', targets: ['triceps'], location: ['casa', 'academia'], tags: ['build'], desc: 'Segure o peso atrás da cabeça e estenda o braço.', calorie: 5 },
+            { id: 'u16', name: 'Tríceps Pulley (Barra)', targets: ['triceps'], location: ['academia'], tags: ['build'], desc: 'Barra reta ou W. Empurre para baixo.', calorie: 5 },
+            { id: 'u17', name: 'Mergulho Paralelas', targets: ['triceps', 'peito'], location: ['academia'], tags: ['build'], desc: 'Desça o corpo entre as barras paralelas.', calorie: 8 },
+
+            // --- ABDÔMEN / CORE ---
+            { id: 'c1', name: 'Prancha Isométrica', targets: ['abdomen', 'core'], location: ['casa', 'academia'], tags: ['build', 'both'], desc: 'Segure o máximo que der. Abdômen travado.', calorie: 4 },
+            { id: 'c2', name: 'Abdominal Supra', targets: ['abdomen'], location: ['casa', 'academia'], tags: ['build', 'burn'], desc: 'Deitado, tire apenas as escápulas do chão soltando o ar.', calorie: 5 },
+            { id: 'c_infra', name: 'Abdominal Infra', targets: ['abdomen', 'infra'], location: ['casa', 'academia'], tags: ['build'], desc: 'Mãos sob o quadril. Eleve as pernas unidas sem desencostar a lombar.', calorie: 6 },
+            { id: 'c_bike', name: 'Abdominal Bicicleta', targets: ['abdomen', 'obliquo'], location: ['casa', 'academia'], tags: ['burn'], desc: 'Mãos na nuca. Leve o cotovelo ao joelho oposto alternadamente.', calorie: 8 },
+            { id: 'c_twist', name: 'Russian Twist', targets: ['abdomen', 'obliquo'], location: ['casa', 'academia'], tags: ['build'], desc: 'Sentado, incline o tronco para trás e gire o torso.', calorie: 7 },
+            { id: 'c_cable', name: 'Abdominal na Polia', targets: ['abdomen'], location: ['academia'], tags: ['build'], desc: 'Ajoelhado, puxe a corda em direção aos joelhos.', calorie: 8 },
+            { id: 'c_hang', name: 'Elevação de Pernas na Barra', targets: ['abdomen', 'infra'], location: ['academia'], tags: ['build'], desc: 'Pendurado, suba os joelhos até a linha do quadril.', calorie: 10 },
+            
+            // Cardio Extra
+            { id: 'c3', name: 'Burpees', targets: ['cardio', 'full_body'], location: ['casa', 'academia'], tags: ['burn'], desc: 'O rei da queima calórica. Intensidade máxima.', calorie: 14 },
+            { id: 'c4', name: 'Mountain Climbers', targets: ['cardio', 'abdomen'], location: ['casa', 'academia'], tags: ['burn'], desc: 'Corra na posição de prancha.', calorie: 11 }
+        ];
+
+        const CARDIO_MACHINES = {
+            'Esteira': { id: 'est', name: 'Esteira', intensity: 'Alta' },
+            'Bicicleta': { id: 'bike', name: 'Bicicleta', intensity: 'Média/Alta' },
+            'Elíptico': { id: 'eli', name: 'Elíptico', intensity: 'Média' },
+            'Escada': { id: 'esc', name: 'Simulador de Escada', intensity: 'Muito Alta' }
+        };
+
+        // --- COMPONENTE DE VISUALIZAÇÃO REALISTA (APENAS FOTO) ---
+        const ExerciseVisual = ({ exerciseName }) => {
+            const [imgError, setImgError] = useState(false);
+            const imgUrl = `https://ts1.mm.bing.net/th?q=${encodeURIComponent(exerciseName)} fitness exercise technique real person&w=400&h=300&c=7&rs=1&p=0`;
+
+            return (
+                <div>
+                    <div className="w-full h-64 bg-slate-100 rounded-xl mb-3 overflow-hidden relative border border-slate-200 shadow-inner">
+                        {!imgError ? (
+                            <img 
+                                src={imgUrl} 
+                                alt={exerciseName} 
+                                className="w-full h-full object-cover" 
+                                onError={() => setImgError(true)}
+                            />
+                        ) : (
+                            <div className="w-full h-full flex items-center justify-center flex-col text-slate-400">
+                                <Icons.ImageIcon className="w-12 h-12 mb-2 opacity-50"/>
+                                <span className="text-xs">Imagem indisponível</span>
+                            </div>
+                        )}
+                        <div className="absolute bottom-0 w-full bg-gradient-to-t from-black/70 to-transparent p-3">
+                            <p className="text-white text-xs font-bold flex items-center gap-1">
+                                <Icons.Info className="w-3 h-3" /> Demonstração Real
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // Hook customizado para salvar no LocalStorage do celular
+        function useLocalStorage(key, initialValue) {
+            const [storedValue, setStoredValue] = useState(() => {
+                try {
+                    const item = window.localStorage.getItem(key);
+                    return item ? JSON.parse(item) : initialValue;
+                } catch (error) {
+                    console.error(error);
+                    return initialValue;
+                }
+            });
+
+            const setValue = (value) => {
+                try {
+                    const valueToStore = value instanceof Function ? value(storedValue) : value;
+                    setStoredValue(valueToStore);
+                    window.localStorage.setItem(key, JSON.stringify(valueToStore));
+                } catch (error) {
+                    console.error(error);
+                }
+            };
+
+            return [storedValue, setValue];
+        }
+
+        // --- APP PRINCIPAL ---
+        function App() {
+            // Estados Globais com Persistência (Substituindo useState por useLocalStorage)
+            const [hasOnboarded, setHasOnboarded] = useLocalStorage('ziel_onboarded', false);
+            const [user, setUser] = useLocalStorage('ziel_user', { name: '', age: '', gender: 'F', weight: '', height: '' });
+            const [weeklyPlan, setWeeklyPlan] = useLocalStorage('ziel_plan', { 'Segunda': [], 'Terça': [], 'Quarta': [], 'Quinta': [], 'Sexta': [], 'Sábado': [], 'Domingo': [] });
+            const [history, setHistory] = useLocalStorage('ziel_history', {});
+            
+            const [activeTab, setActiveTab] = useState('home');
+            
+            const [location, setLocation] = useState('academia');
+            const [goal, setGoal] = useState('emagrecimento');
+            const [level, setLevel] = useState('intermediario');
+            const [target, setTarget] = useState('full_body'); 
+            const [cardioMachine, setCardioMachine] = useState('Esteira');
+            const [duration, setDuration] = useState('45');
+            const [workout, setWorkout] = useState(null);
+            const [completedIds, setCompletedIds] = useState([]);
+            const [modals, setModals] = useState({ exercise: null, swap: null, edit: null, save: null, note: null });
+            const [swapOptions, setSwapOptions] = useState([]);
+
+            const TARGET_OPTIONS = [
+                { id: 'cardio', label: 'Cardio' }, { id: 'full_body', label: 'Full Body' }, { id: 'peito', label: 'Peito' },
+                { id: 'costas', label: 'Costas' }, { id: 'perna', label: 'Perna Completa' }, { id: 'quadriceps', label: 'Quadríceps' },
+                { id: 'posterios de perna', label: 'Posterior' }, { id: 'gluteo', label: 'Glúteo' }, { id: 'biceps', label: 'Bíceps' },
+                { id: 'triceps', label: 'Tríceps' }, { id: 'ombro', label: 'Ombro' }, { id: 'abdomen', label: 'Abdômen' }
+            ];
+
+            const handleOnboardingSubmit = (e) => { e.preventDefault(); if (user.age && user.weight && user.height) setHasOnboarded(true); };
+
+            // Voltar para editar dados do usuário
+            const handleEditProfile = () => {
+                setHasOnboarded(false);
+            };
+
+            const generateWorkout = () => {
+                let exercises = [];
+                let title = "";
+                let pool = [];
+
+                // Configuração baseada em Nível e Objetivo
+                let sets = 3;
+                let reps = "12";
+                let note = "";
+
+                if (goal === 'emagrecimento') {
+                    reps = level === 'iniciante' ? "12-15" : "15-20";
+                    sets = level === 'avancado' ? 4 : 3;
+                    note = "Sem descanso longo";
+                } else { // Hipertrofia
+                    reps = level === 'iniciante' ? "10-12" : "8-10";
+                    sets = level === 'iniciante' ? 3 : 4;
+                    note = "Carga máxima";
+                }
+
+                if (target === 'cardio') {
+                    if (location === 'academia') {
+                        title = `Cardio ${level} na ${cardioMachine}`;
+                        const time = level==='iniciante' ? '30s' : '1min';
+                        exercises = [
+                            { id: 'cw1', name: 'Aquecimento', sets: '1', reps: '5 min', desc: 'Leve.', calorie: 20 },
+                            { id: 'cw2', name: 'Tiro Alta Intensidade', sets: level==='iniciante'?5:8, reps: time, desc: 'Velocidade máxima.', calorie: 50 },
+                            { id: 'cw3', name: 'Recuperação', sets: level==='iniciante'?5:8, reps: '1 min', desc: 'Devagar.', calorie: 15 },
+                            { id: 'cw4', name: 'Resfriamento', sets: '1', reps: '3 min', desc: 'Parando.', calorie: 10 }
+                        ];
+                    } else {
+                        title = `Cardio ${level} em Casa`;
+                        pool = EXERCISE_POOL.filter(ex => ex.location.includes('casa') && ex.targets.includes('cardio'));
+                        exercises = pool.slice(0, 5).map(ex => ({...ex, sets: 4, reps: '45 seg'}));
+                    }
+                } else if (target === 'full_body') {
+                    // LÓGICA FULL BODY PERSONALIZADA POR GÊNERO
+                    title = `Full Body ${user.gender === 'F' ? 'Fem' : 'Masc'} (${location === 'academia' ? 'Gym' : 'Casa'})`;
+                    
+                    let patterns = [];
+                    
+                    if (user.gender === 'F') {
+                        // Mulheres: Foco maior em inferiores (2 perna : 1 superior)
+                        patterns = [
+                            { type: 'knee', name: 'Agachamento/Leg' }, 
+                            { type: 'hip', name: 'Stiff/Elev. Pélvica' },
+                            { type: 'push', name: 'Empurrar (Supino/Ombro)' },        
+                            { type: 'knee', name: 'Afundo/Extensora' },           
+                            { type: 'pull', name: 'Puxar (Costas)' },
+                            { type: 'hip', name: 'Glúteo Isolado' },
+                            { type: 'core', name: 'Abdômen' }          
+                        ];
+                    } else {
+                        // Homens: Foco equilibrado ou leve superior
+                        patterns = [
+                            { type: 'knee', name: 'Perna (Agachamento)' }, 
+                            { type: 'push', name: 'Peito (Supino)' },        
+                            { type: 'pull', name: 'Costas (Remada)' },           
+                            { type: 'hip', name: 'Posterior (Stiff)' },  
+                            { type: 'push', name: 'Ombro/Tríceps' },
+                            { type: 'pull', name: 'Bíceps' },
+                            { type: 'core', name: 'Abdômen' }          
+                        ];
+                    }
+
+                    exercises = patterns.map((p, i) => {
+                        const candidates = EXERCISE_POOL.filter(ex => ex.location.includes(location) && ex.targets.includes(p.type));
+                        const selected = candidates.length > 0 ? candidates[Math.floor(Math.random() * candidates.length)] : EXERCISE_POOL[0];
+                        return { ...selected, sets: sets, reps: reps, note: note, uniqueId: Date.now() + i };
+                    });
+                } else {
+                    // Lógica Padrão (Grupos Específicos)
+                    title = `${target.toUpperCase()} - ${goal.toUpperCase()}`;
+                    
+                    // Filtro Específico para grupos pequenos (Bíceps/Tríceps)
+                    if (target === 'biceps' || target === 'triceps' || target === 'ombro' || target === 'gluteo') {
+                         // Garante que pegamos TODOS os exercícios disponíveis daquele grupo no local
+                         pool = EXERCISE_POOL.filter(ex => ex.location.includes(location) && ex.targets.includes(target));
+                    } else if (target === 'abdomen') {
+                        pool = EXERCISE_POOL.filter(ex => ex.location.includes(location) && (ex.targets.includes('abdomen') || ex.targets.includes('core')));
+                    } else {
+                        pool = EXERCISE_POOL.filter(ex => ex.location.includes(location) && (ex.targets.includes(target) || (target === 'braco' && (ex.targets.includes('biceps') || ex.targets.includes('triceps')))));
+                    }
+                    
+                    const goalTag = goal === 'emagrecimento' ? 'burn' : 'build';
+                    pool.sort((a, b) => {
+                        const aMatch = a.tags.includes(goalTag) ? 1 : 0;
+                        const bMatch = b.tags.includes(goalTag) ? 1 : 0;
+                        return bMatch - aMatch;
+                    });
+                    
+                    // Garante pelo menos 4 exercícios mesmo para grupos pequenos se disponíveis
+                    const maxAvail = pool.length;
+                    const count = Math.min(maxAvail, (level === 'iniciante' ? 4 : 6));
+                    
+                    // Embaralha levemente os top exercises para não repetir sempre a mesma ordem
+                    const topPool = pool.slice(0, Math.max(count + 2, pool.length)).sort(() => 0.5 - Math.random());
+
+                    exercises = topPool.slice(0, count).map(ex => ({ ...ex, sets, reps, note, uniqueId: Date.now()+Math.random() }));
+                }
+
+                // Ajuste de calorias com base no sexo
+                const genderFactor = user.gender === 'M' ? 1.2 : 1.0;
+                const totalCal = exercises.reduce((acc, ex) => acc + (ex.calorie * (goal === 'hipertrofia' ? 4 : 3)), 0);
+                
+                setWorkout({ 
+                    id: Date.now(), 
+                    title, 
+                    duration, 
+                    exercises, 
+                    calories: Math.round(totalCal * (parseInt(duration)/10) * genderFactor) 
+                });
+                setCompletedIds([]);
+            };
+
+            const removeExercise = (idx) => {
+                const remaining = workout.exercises.filter((_, i) => i !== idx);
+                setWorkout({...workout, exercises: remaining.map(e => ({...e, note: e.note + ' (+intenso)'}))});
+            };
+            
+            const openSwap = (index) => {
+                const curr = workout.exercises[index];
+                const currentIds = workout.exercises.map(e => e.id);
+                const mainTarget = curr.targets.find(t => ['knee', 'hip', 'push', 'pull', 'core', 'biceps', 'triceps', 'gluteo'].includes(t)) || curr.targets[0];
+                const alts = EXERCISE_POOL.filter(e => e.id !== curr.id && !currentIds.includes(e.id) && e.location.includes(location) && e.targets.includes(mainTarget)).slice(0,3);
+                setSwapOptions(alts); setModals({...modals, swap: index});
+            };
+            
+            const confirmSwap = (ex) => {
+                const n = [...workout.exercises];
+                n[modals.swap] = {...ex, sets: n[modals.swap].sets, reps: n[modals.swap].reps, uniqueId: Date.now()};
+                setWorkout({...workout, exercises: n}); setModals({...modals, swap: null});
+            };
+
+            const saveToPlanner = (day) => { if (!workout) return; setWeeklyPlan(prev => ({ ...prev, [day]: [...prev[day], { ...workout, planId: Date.now() }] })); setModals({...modals, save: false}); setActiveTab('planner'); };
+            const removeFromPlanner = (day, planId) => { setWeeklyPlan(prev => ({ ...prev, [day]: prev[day].filter(w => w.planId !== planId) })); };
+            const saveManualEdit = (e) => { const n=[...workout.exercises]; n[e.idx]={...n[e.idx], name:e.name, sets:e.sets, reps:e.reps}; setWorkout({...workout, exercises:n}); setModals({...modals, edit:null}); };
+            const handleCalendarCheck = (dayStr) => { setHistory(prev => ({ ...prev, [dayStr]: { ...prev[dayStr], done: !prev[dayStr]?.done } })); };
+            const saveNote = (dayStr, note) => { setHistory(prev => ({ ...prev, [dayStr]: { ...prev[dayStr], note: note } })); setModals({...modals, note: null}); };
+
+            if (!hasOnboarded) {
+                return (
+                    <div className="flex flex-col justify-center items-center p-6 h-screen overflow-hidden animate-fade-in">
+                        <div className="text-center mb-8">
+                            <div className="w-20 h-20 bg-emerald-500 rounded-full flex items-center justify-center mx-auto mb-4 shadow-xl"><Icons.Activity className="text-white w-10 h-10"/></div>
+                            <h1 className="text-3xl font-bold text-slate-800">Ziel Body Track</h1>
+                        </div>
+                        <form onSubmit={handleOnboardingSubmit} className="bg-white p-6 rounded-3xl shadow-lg w-full space-y-4">
+                            <div><label className="text-sm font-bold text-slate-500">Seu Nome</label><input value={user.name} onChange={e=>setUser({...user,name:e.target.value})} className="w-full p-3 border rounded-xl" placeholder="Nome"/></div>
+                            <div className="grid grid-cols-2 gap-4">
+                                <div><label className="text-sm font-bold text-slate-500">Idade</label><input type="number" value={user.age} onChange={e=>setUser({...user,age:e.target.value})} className="w-full p-3 border rounded-xl" placeholder="Anos"/></div>
+                                <div><label className="text-sm font-bold text-slate-500">Peso</label><input type="number" value={user.weight} onChange={e=>setUser({...user,weight:e.target.value})} className="w-full p-3 border rounded-xl" placeholder="Kg"/></div>
+                            </div>
+                            <div><label className="text-sm font-bold text-slate-500">Altura</label><input type="number" value={user.height} onChange={e=>setUser({...user,height:e.target.value})} className="w-full p-3 border rounded-xl" placeholder="cm"/></div>
+                            <div>
+                                <label className="text-sm font-bold text-slate-500">Sexo</label>
+                                <div className="flex space-x-2 mt-1">
+                                    <button type="button" onClick={() => setUser({...user, gender: 'F'})} className={`flex-1 p-3 rounded-xl border ${user.gender === 'F' ? 'bg-emerald-50 border-emerald-500 text-emerald-700 font-bold' : 'border-slate-200 text-slate-500'}`}>Feminino</button>
+                                    <button type="button" onClick={() => setUser({...user, gender: 'M'})} className={`flex-1 p-3 rounded-xl border ${user.gender === 'M' ? 'bg-emerald-50 border-emerald-500 text-emerald-700 font-bold' : 'border-slate-200 text-slate-500'}`}>Masculino</button>
+                                </div>
+                            </div>
+                            <button className="w-full bg-emerald-500 text-white font-bold py-4 rounded-xl shadow-lg">{user.name ? 'Atualizar' : 'Entrar'}</button>
+                        </form>
+                    </div>
+                );
+            }
+
+            const HomeTab = () => (
+                <div className="animate-fade-in pb-20">
+                    <header className="flex justify-between items-center mb-6">
+                        <div><h2 className="text-2xl font-bold text-slate-800">Olá, {user.name || 'Atleta'}</h2></div>
+                        <button onClick={handleEditProfile} className="w-10 h-10 bg-slate-200 rounded-full flex items-center justify-center hover:bg-emerald-100 transition-colors"><Icons.Settings className="text-slate-500 w-5 h-5"/></button>
+                    </header>
+                    <div className="bg-white p-6 rounded-3xl shadow-sm border border-slate-100 space-y-4">
+                        {/* Nível Selector */}
+                        <div>
+                            <label className="text-xs font-bold text-slate-400 uppercase">Nível</label>
+                            <div className="flex gap-1 mt-1">
+                                {['iniciante', 'intermediario', 'avancado'].map(l => (
+                                    <button key={l} onClick={() => setLevel(l)} className={`flex-1 py-2 rounded-lg text-xs font-bold capitalize border ${level === l ? 'bg-purple-50 border-purple-500 text-purple-700' : 'bg-slate-50 border-slate-200 text-slate-500'}`}>{l}</button>
+                                ))}
+                            </div>
+                        </div>
+                        {/* Local e Objetivo */}
+                        <div className="grid grid-cols-2 gap-3">
+                            <div>
+                                <label className="text-xs font-bold text-slate-400 uppercase">Local</label>
+                                <div className="flex gap-1 mt-1"><button onClick={() => setLocation('casa')} className={`flex-1 py-2 rounded-lg text-xs font-bold border ${location === 'casa' ? 'bg-emerald-50 border-emerald-500 text-emerald-700' : 'bg-white border-slate-200 text-slate-500'}`}>Casa</button><button onClick={() => setLocation('academia')} className={`flex-1 py-2 rounded-lg text-xs font-bold border ${location === 'academia' ? 'bg-emerald-50 border-emerald-500 text-emerald-700' : 'bg-white border-slate-200 text-slate-500'}`}>Gym</button></div>
+                            </div>
+                            <div>
+                                <label className="text-xs font-bold text-slate-400 uppercase">Meta</label>
+                                <div className="flex gap-1 mt-1"><button onClick={() => setGoal('emagrecimento')} className={`flex-1 py-2 rounded-lg text-xs font-bold border ${goal === 'emagrecimento' ? 'bg-orange-50 border-orange-500 text-orange-700' : 'bg-white border-slate-200 text-slate-500'}`}>Queima</button><button onClick={() => setGoal('hipertrofia')} className={`flex-1 py-2 rounded-lg text-xs font-bold border ${goal === 'hipertrofia' ? 'bg-blue-50 border-blue-500 text-blue-700' : 'bg-white border-slate-200 text-slate-500'}`}>Massa</button></div>
+                            </div>
+                        </div>
+                        <div><label className="text-xs font-bold text-slate-400 uppercase">Foco</label><select value={target} onChange={(e)=>setTarget(e.target.value)} className="w-full mt-1 p-3 rounded-xl border border-slate-200">{TARGET_OPTIONS.map(o=><option key={o.id} value={o.id}>{o.label}</option>)}</select></div>
+                        {target === 'cardio' && location === 'academia' && <div><label className="text-xs font-bold text-slate-400 uppercase">Aparelho</label><div className="grid grid-cols-2 gap-2 mt-1">{Object.keys(CARDIO_MACHINES).map(m => <button key={m} onClick={() => setCardioMachine(m)} className={`text-xs py-2 border rounded ${cardioMachine === m ? 'bg-emerald-500 text-white' : 'bg-white'}`}>{m}</button>)}</div></div>}
+                        <button onClick={generateWorkout} className="w-full bg-slate-900 text-white py-4 rounded-2xl font-bold shadow-lg flex justify-center gap-2"><Icons.Flame className="w-5 h-5 text-orange-400"/> Gerar Treino</button>
+                    </div>
+                    
+                    {workout && (
+                        <div className="mt-6 pb-20 animate-slide-up">
+                            <div className="flex justify-between items-end mb-4"><h3 className="text-xl font-bold text-slate-800 w-2/3">{workout.title}</h3><button onClick={()=>setModals({...modals, save:true})} className="bg-emerald-100 text-emerald-700 px-3 py-1 rounded-full text-sm font-bold flex items-center gap-1"><Icons.Save className="w-4 h-4"/> Salvar</button></div>
+                            <div className="bg-white rounded-3xl shadow border border-slate-100 overflow-hidden">
+                                {workout.exercises.map((ex, i) => (
+                                    <div key={ex.uniqueId} className={`p-4 border-b border-slate-50 flex gap-3 ${completedIds.includes(i)?'bg-slate-50 opacity-50':'bg-white'}`}>
+                                        <button onClick={() => setCompletedIds(prev => prev.includes(i) ? prev.filter(x => x !== i) : [...prev, i])} className="mt-1">{completedIds.includes(i)?<Icons.CheckCircle2 className="w-6 h-6 text-emerald-500"/>:<Icons.Circle className="w-6 h-6 text-slate-300"/>}</button>
+                                        <div className="flex-1">
+                                            <div className="flex justify-between">
+                                                <h4 onClick={()=>setModals({...modals, exercise: ex})} className="font-bold text-slate-700 cursor-pointer">{ex.name}</h4>
+                                                {!completedIds.includes(i) && <div className="flex gap-1"><button onClick={()=>setModals({...modals, edit:{...ex, idx:i}})} className="p-1 text-slate-300"><Icons.Pencil className="w-4 h-4"/></button><button onClick={()=>openSwap(i)} className="p-1 text-slate-300"><Icons.RefreshCw className="w-4 h-4"/></button><button onClick={()=>removeExercise(i)} className="p-1 text-slate-300"><Icons.Trash2 className="w-4 h-4"/></button></div>}
+                                            </div>
+                                            <div onClick={()=>setModals({...modals, exercise: ex})} className="cursor-pointer text-xs text-slate-500 mt-1"><span className="bg-slate-100 px-2 py-0.5 rounded font-bold text-slate-700 mr-2">{ex.sets} Séries x {ex.reps}</span> {ex.note}</div>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+
+            const PlannerTab = () => (
+                <div className="animate-fade-in pb-20">
+                    <header className="mb-6">
+                        <h2 className="text-2xl font-bold text-slate-800">Seu Planner</h2>
+                        <p className="text-sm text-slate-500">Organize sua semana.</p>
+                    </header>
+                    <div className="space-y-6">
+                        {Object.keys(weeklyPlan).map((day) => (
+                            <div key={day} className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+                                <h3 className="font-bold text-slate-400 text-xs uppercase tracking-wider mb-3">{day}</h3>
+                                {weeklyPlan[day].length === 0 ? (
+                                    <div className="text-center py-4 border-2 border-dashed border-slate-100 rounded-xl">
+                                        <p className="text-xs text-slate-400">Descanso.</p>
+                                    </div>
+                                ) : (
+                                    <div className="flex gap-3 overflow-x-auto pb-2 hide-scrollbar">
+                                        {weeklyPlan[day].map((w) => (
+                                            <div key={w.planId} className="min-w-[85%] bg-slate-50 p-4 rounded-xl border border-slate-200 relative">
+                                                <div className="flex justify-between items-start mb-2">
+                                                    <div className="bg-white p-2 rounded-full shadow-sm">
+                                                        <Icons.Building2 className="w-5 h-5 text-emerald-500"/>
+                                                    </div>
+                                                    <button onClick={() => removeFromPlanner(day, w.planId)} className="p-1 hover:bg-red-50 rounded text-slate-400 hover:text-red-500">
+                                                        <Icons.Trash2 className="w-4 h-4" />
+                                                    </button>
+                                                </div>
+                                                <h4 className="font-bold text-slate-700 text-sm truncate">{w.title}</h4>
+                                                <div className="flex gap-3 mt-2 text-xs text-slate-500">
+                                                    <span className="flex items-center gap-1"><Icons.Clock className="w-3 h-3"/> {w.duration}m</span>
+                                                    <span className="flex items-center gap-1"><Icons.Flame className="w-3 h-3"/> {w.calories}</span>
+                                                </div>
+                                                <button onClick={() => { setWorkout(w); setActiveTab('home'); }} className="w-full mt-3 bg-white border border-slate-200 text-slate-600 text-xs py-2 rounded-lg font-medium hover:bg-emerald-50 hover:text-emerald-600">
+                                                    Iniciar
+                                                </button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+
+            const CalendarTab = () => {
+                const days = Array.from({length: 30}, (_, i) => i + 1);
+                return (
+                    <div className="animate-fade-in pb-20">
+                        <header className="mb-6 flex justify-between items-end"><div><h2 className="text-2xl font-bold text-slate-800">Histórico</h2><p className="text-sm text-slate-500">Novembro 2025</p></div><div className="text-right"><span className="block text-2xl font-bold text-emerald-500">{Object.values(history).filter(d => d.done).length}</span><span className="text-xs text-slate-400 uppercase font-bold">Treinos</span></div></header>
+                        <div className="bg-white rounded-3xl p-6 shadow-sm border border-slate-100"><div className="grid grid-cols-7 gap-4">{Array.from({length:30},(_,i)=>i+1).map(d=><div key={d} className="flex flex-col items-center gap-1"><button className={`w-8 h-8 rounded-full text-xs font-bold ${history[`2025-11-${d}`]?.done?'bg-emerald-500 text-white':'bg-slate-50 text-slate-400'}`}>{d}</button></div>)}</div></div>
+                    </div>
+                );
+            };
+
+            return (
+                <main className="p-6 bg-slate-50 min-h-screen pb-24">
+                    {activeTab === 'home' && <HomeTab />}
+                    {activeTab === 'planner' && <PlannerTab />}
+                    {activeTab === 'calendar' && <CalendarTab />}
+
+                    {/* Modais */}
+                    {modals.exercise && (
+                        <div className="fixed inset-0 bg-black/80 z-50 flex items-end sm:items-center justify-center sm:p-4">
+                            <div className="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl overflow-hidden animate-slide-up">
+                                <div className="bg-slate-100 p-4 relative">
+                                    <button onClick={()=>setModals({...modals, exercise:null})} className="absolute top-4 right-4 bg-white p-2 rounded-full shadow z-10"><Icons.X className="w-5 h-5"/></button>
+                                    <ExerciseVisual exerciseName={modals.exercise.name} />
+                                </div>
+                                <div className="p-6">
+                                    <h2 className="text-2xl font-bold text-slate-800 mb-2">{modals.exercise.name}</h2>
+                                    <div className="flex gap-2 mb-4"><span className="bg-emerald-100 text-emerald-800 px-2 py-1 rounded text-xs font-bold">{modals.exercise.sets} Séries</span><span className="bg-slate-100 text-slate-800 px-2 py-1 rounded text-xs font-bold">{modals.exercise.reps}</span></div>
+                                    <p className="text-slate-600 text-sm bg-slate-50 p-4 rounded-xl border border-slate-100">{modals.exercise.desc}</p>
+                                    <button onClick={()=>setModals({...modals, exercise:null})} className="w-full mt-6 bg-slate-900 text-white py-3 rounded-xl font-bold">Entendido</button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {modals.swap !== null && (
+                        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+                            <div className="bg-white w-full max-w-sm rounded-2xl p-4 animate-slide-up">
+                                <div className="flex justify-between items-center mb-4"><h3 className="font-bold">Trocar Exercício</h3><button onClick={()=>setModals({...modals, swap:null})}><Icons.X className="w-5 h-5"/></button></div>
+                                <div className="space-y-2">{swapOptions.map(opt => <button key={opt.id} onClick={()=>confirmSwap(opt)} className="w-full text-left p-3 border rounded-xl hover:bg-slate-50"><div className="font-bold text-sm">{opt.name}</div><div className="text-xs text-slate-400">{opt.desc}</div></button>)}</div>
+                            </div>
+                        </div>
+                    )}
+
+                    {modals.edit && (
+                        <div className="fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
+                            <div className="bg-white w-full max-w-sm rounded-2xl p-6 animate-slide-up">
+                                <h3 className="font-bold mb-4">Editar</h3>
+                                <input className="w-full p-2 border rounded mb-2" value={modals.edit.name} onChange={e=>setModals({...modals, edit:{...modals.edit, name:e.target.value}})} />
+                                <div className="grid grid-cols-2 gap-2 mb-4">
+                                    <input className="p-2 border rounded" value={modals.edit.sets} onChange={e=>setModals({...modals, edit:{...modals.edit, sets:e.target.value}})} />
+                                    <input className="p-2 border rounded" value={modals.edit.reps} onChange={e=>setModals({...modals, edit:{...modals.edit, reps:e.target.value}})} />
+                                </div>
+                                <button onClick={()=>saveManualEdit(modals.edit)} className="w-full bg-blue-500 text-white py-3 rounded-xl font-bold">Salvar</button>
+                            </div>
+                        </div>
+                    )}
+
+                    {modals.save && (
+                        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+                            <div className="bg-white w-full max-w-sm rounded-2xl p-6 animate-slide-up">
+                                <div className="flex justify-between mb-4"><h3 className="font-bold">Salvar na Agenda</h3><button onClick={()=>setModals({...modals, save:false})}><Icons.X className="w-5 h-5"/></button></div>
+                                <div className="grid grid-cols-2 gap-2">{Object.keys(weeklyPlan).map(day => <button key={day} onClick={()=>saveToPlanner(day)} className="p-2 border rounded-lg hover:bg-emerald-50 hover:border-emerald-500">{day}</button>)}</div>
+                            </div>
+                        </div>
+                    )}
+
+                    <nav className="fixed bottom-0 left-0 w-full bg-white border-t border-slate-100 flex justify-center py-2 pb-6 z-40">
+                        <div className="w-full max-w-md flex justify-around">
+                            <button onClick={() => setActiveTab('home')} className={`flex flex-col items-center p-2 w-20 ${activeTab === 'home' ? 'text-emerald-500' : 'text-slate-300'}`}><Icons.Home className="w-6 h-6" /></button>
+                            <button onClick={() => setActiveTab('planner')} className={`flex flex-col items-center p-2 w-20 ${activeTab === 'planner' ? 'text-emerald-500' : 'text-slate-300'}`}><Icons.PenTool className="w-6 h-6" /></button>
+                            <button onClick={() => setActiveTab('calendar')} className={`flex flex-col items-center p-2 w-20 ${activeTab === 'calendar' ? 'text-emerald-500' : 'text-slate-300'}`}><Icons.Calendar className="w-6 h-6" /></button>
+                        </div>
+                    </nav>
+                </main>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
